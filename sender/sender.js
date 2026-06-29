@@ -1,8 +1,4 @@
-const webSocket = new WebSocket("ws://SERVER-IP-HERE:3000")
-
-webSocket.onmessage = (event) => {
-    handleSignallingData(JSON.parse(event.data))
-}
+let webSocket
 
 function handleSignallingData(data) {
     switch (data.type) {
@@ -104,4 +100,17 @@ let isVideo = true
 function muteVideo() {
     isVideo = !isVideo
     localStream.getVideoTracks()[0].enabled = isVideo
+}
+
+function connect() {
+    webSocket = new WebSocket("ws://SERVER-IP-HERE:3000")
+    webSocket.onmessage = (event) => {
+        handleSignallingData(JSON.parse(event.data))
+    }
+}
+
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = { connect, handleSignallingData, sendData, startCall, muteAudio, muteVideo, sendUsername, createAndSendOffer }
+} else {
+    connect()
 }
