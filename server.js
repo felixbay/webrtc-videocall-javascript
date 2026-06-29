@@ -15,7 +15,23 @@ webSocket.on('request', (req) => {
     const connection = req.accept()
 
     connection.on('message', (message) => {
-        const data = JSON.parse(message.utf8Data)
+        if (message.type !== 'utf8') {
+            console.error("Ignoring non-utf8 message of type:", message.type)
+            return
+        }
+
+        let data
+        try {
+            data = JSON.parse(message.utf8Data)
+        } catch (error) {
+            console.error("Failed to parse incoming message:", error)
+            return
+        }
+
+        if (data == null || typeof data.type !== "string") {
+            console.error("Ignoring malformed message:", data)
+            return
+        }
 
         const user = findUser(data.username)
 
@@ -79,12 +95,14 @@ webSocket.on('request', (req) => {
                     offer: user.offer
                 }, connection)
                 
-                user.candidates.forEach(candidate => {
-                    sendData({
-                        type: "candidate",
-                        candidate: candidate
-                    }, connection)
-                })
+                if (user.candidates != null) {
+                    user.candidates.forEach(candidate => {
+                        sendData({
+                            type: "candidate",
+                            candidate: candidate
+                        }, connection)
+                    })
+                }
 
                 break
         }
@@ -98,10 +116,18 @@ webSocket.on('request', (req) => {
             }
         })
     })
+
+    connection.on('error', (error) => {
+        console.error("WebSocket connection error:", error)
+    })
 })
 
 function sendData(data, conn) {
-    conn.send(JSON.stringify(data))
+    try {
+        conn.send(JSON.stringify(data))
+    } catch (error) {
+        console.error("Failed to send data:", error)
+    }
 }
 
 function findUser(username) {
