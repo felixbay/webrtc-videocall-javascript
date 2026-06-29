@@ -1,16 +1,36 @@
 const webSocket = new WebSocket("ws://SERVER-IP-HERE:3000")
 
 webSocket.onmessage = (event) => {
-    handleSignallingData(JSON.parse(event.data))
+    let data
+    try {
+        data = JSON.parse(event.data)
+    } catch (error) {
+        console.error("Failed to parse signalling message:", error)
+        return
+    }
+
+    handleSignallingData(data)
+}
+
+webSocket.onerror = (event) => {
+    console.error("WebSocket error:", event)
+}
+
+webSocket.onclose = () => {
+    console.log("WebSocket closed")
 }
 
 function handleSignallingData(data) {
     switch (data.type) {
         case "answer":
-            peerConn.setRemoteDescription(data.answer)
+            peerConn.setRemoteDescription(data.answer).catch((error) => {
+                console.error("Failed to set remote description:", error)
+            })
             break
         case "candidate":
-            peerConn.addIceCandidate(data.candidate)
+            peerConn.addIceCandidate(data.candidate).catch((error) => {
+                console.error("Failed to add ICE candidate:", error)
+            })
     }
 }
 
@@ -77,7 +97,8 @@ function startCall() {
 
         createAndSendOffer()
     }, (error) => {
-        console.log(error)
+        console.error("Could not access camera/microphone:", error)
+        alert("Could not access camera/microphone: " + error)
     })
 }
 
@@ -88,20 +109,45 @@ function createAndSendOffer() {
             offer: offer
         })
 
-        peerConn.setLocalDescription(offer)
+        peerConn.setLocalDescription(offer).catch((error) => {
+            console.error("Failed to set local description:", error)
+        })
     }, (error) => {
-        console.log(error)
+        console.error("Failed to create offer:", error)
+        alert("Failed to create offer: " + error)
     })
 }
 
 let isAudio = true
 function muteAudio() {
     isAudio = !isAudio
-    localStream.getAudioTracks()[0].enabled = isAudio
+    if (localStream == null) {
+        console.warn("Local stream is not ready")
+        return
+    }
+
+    const audioTracks = localStream.getAudioTracks()
+    if (audioTracks.length === 0) {
+        console.warn("No audio track available")
+        return
+    }
+
+    audioTracks[0].enabled = isAudio
 }
 
 let isVideo = true
 function muteVideo() {
     isVideo = !isVideo
-    localStream.getVideoTracks()[0].enabled = isVideo
+    if (localStream == null) {
+        console.warn("Local stream is not ready")
+        return
+    }
+
+    const videoTracks = localStream.getVideoTracks()
+    if (videoTracks.length === 0) {
+        console.warn("No video track available")
+        return
+    }
+
+    videoTracks[0].enabled = isVideo
 }
