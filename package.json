@@ -1,0 +1,23 @@
+{
+  "name": "webrtc-videocall-javascript",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "29.7.0",
+    "jest-environment-jsdom": "29.7.0"
+  },
+  "dependencies": {
+    "websocket": "1.0.35"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "server.js",
+      "sender/sender.js",
+      "receiver/receiver.js"
+    ]
+  }
+}
